@@ -358,15 +358,13 @@ function loadData(){
   try{
     const t=localStorage.getItem('kling_tags');
     if(t)tags=JSON.parse(t);
-    const k=localStorage.getItem('kling_apikey');
-    if(k){document.getElementById('api-key').value=k;updateKeyStatus(k);}
+
   }catch(e){}
   Object.keys(DEFAULTS).forEach(k=>{if(!tags[k])tags[k]=[...DEFAULTS[k]];});
 }
 
 function saveKey(){
   const k=document.getElementById('api-key').value.trim();
-  localStorage.setItem('kling_apikey',k);
   updateKeyStatus(k);
 }
 
