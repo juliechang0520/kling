@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kling AI 短影音製作工具</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f7f7f5;--bg3:#f0f0ec;
+  --text:#1a1a1a;--text2:#666;--text3:#999;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.2);
+  --radius:8px;--radius-lg:12px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1a1a;--bg2:#242424;--bg3:#2a2a2a;
+  --text:#f0f0f0;--text2:#aaa;--text3:#666;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);
+}}
+body{font-family:var(--font);background:var(--bg3);color:var(--text);min-height:100vh;padding:2rem 1rem}
+.container{max-width:680px;margin:0 auto}
+.header{margin-bottom:2rem}
+.header h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.header p{font-size:13px;color:var(--text2)}
+
+/* API Key bar */
+.api-bar{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.api-bar label{font-size:12px;color:var(--text2);white-space:nowrap}
+.api-bar input{flex:1;min-width:200px;font-family:var(--font);font-size:13px;color:var(--text);background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:6px 10px}
+.api-bar input:focus{outline:none;border-color:var(--border2)}
+.api-status{font-size:11px;padding:3px 8px;border-radius:100px;white-space:nowrap}
+.api-status.ok{background:#e8f5e9;color:#2e7d32}
+.api-status.no{background:#fff3e0;color:#e65100}
+@media(prefers-color-scheme:dark){
+  .api-status.ok{background:#1b3a1f;color:#81c784}
+  .api-status.no{background:#3a2510;color:#ffb74d}
+}
+
+.note{font-size:12px;color:var(--text2);line-height:1.6;background:var(--bg2);border-radius:var(--radius);padding:10px 12px;margin-bottom:12px}
+
+/* Steps */
+.step-block{border:0.5px solid var(--border);border-radius:var(--radius-lg);margin-bottom:12px;overflow:hidden;background:var(--bg)}
+.step-header{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none;background:var(--bg2)}
+.step-header:hover{background:var(--bg3)}
+.step-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0;background:var(--bg);border:0.5px solid var(--border2);color:var(--text2);transition:all .2s}
+.step-num.active{border-color:var(--text);color:var(--text)}
+.step-num.done{background:var(--text);color:var(--bg);border-color:var(--text)}
+.step-label{flex:1;font-size:13px;font-weight:500}
+.optional-tag{font-size:11px;padding:2px 8px;border-radius:100px;background:var(--bg);border:0.5px solid var(--border);color:var(--text2);margin-left:6px}
+.step-arrow{font-size:11px;color:var(--text3);transition:transform .2s}
+.step-arrow.open{transform:rotate(180deg)}
+.step-body{padding:14px 16px;border-top:0.5px solid var(--border);display:none}
+.step-body.open{display:block}
+
+/* Form */
+.field{margin-bottom:12px}
+.field label,.slabel{display:block;font-size:12px;color:var(--text2);margin-bottom:5px}
+.slabel{margin:12px 0 5px}
+textarea,input[type=text],input[type=password],select{width:100%;font-family:var(--font);font-size:13px;color:var(--text);background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:8px 10px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--border2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Chips */
+.chip-group{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.chip{padding:4px 11px;font-size:12px;border:0.5px solid var(--border);border-radius:100px;cursor:pointer;background:var(--bg);color:var(--text2);transition:all .15s;white-space:nowrap;user-select:none}
+.chip:hover{border-color:var(--border2);color:var(--text)}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;font-size:13px;font-weight:500;border:0.5px solid var(--border2);border-radius:var(--radius);background:transparent;color:var(--text);cursor:pointer;transition:all .15s;font-family:var(--font)}
+.btn:hover{background:var(--bg2)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn-primary:hover{opacity:.85;background:var(--text)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+
+/* Scene cards */
+.scene-block{border:0.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:var(--bg2)}
+.scene-title{font-size:12px;font-weight:500;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.scene-badge{font-size:11px;padding:2px 8px;border-radius:100px;background:var(--bg);border:0.5px solid var(--border);color:var(--text2)}
+
+/* Output area */
+.output-block{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-top:16px}
+.output-block h3{font-size:13px;font-weight:500;margin-bottom:10px}
+.output-scene{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.output-scene-title{font-size:12px;font-weight:500;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.output-label{font-size:11px;color:var(--text2);margin-bottom:3px;margin-top:8px}
+.output-text{font-size:12px;line-height:1.7;color:var(--text);background:var(--bg2);border-radius:var(--radius);padding:8px 10px;word-break:break-word;white-space:pre-wrap}
+.copy-btn{font-size:11px;padding:2px 8px;border-radius:100px;border:0.5px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-family:var(--font)}
+.copy-btn:hover{color:var(--text)}
+.loading-msg{font-size:13px;color:var(--text2);text-align:center;padding:1.5rem 0;display:none}
+.err-msg{font-size:12px;color:#c62828;margin-top:8px;display:none}
+@media(prefers-color-scheme:dark){.err-msg{color:#ef9a9a}}
+.copy-all-btn{margin-top:10px}
+
+/* Modal */
+.modal-wrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:flex-start;justify-content:center;padding-top:60px}
+.modal-wrap.open{display:flex}
+.modal{background:var(--bg);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:1.25rem;width:360px;max-height:75vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-head h3{font-size:14px;font-weight:500}
+.modal-close{font-size:20px;cursor:pointer;color:var(--text2);background:none;border:none;line-height:1;font-family:var(--font)}
+.modal-close:hover{color:var(--text)}
+.cat-block{margin-bottom:16px}
+.cat-name{font-size:12px;font-weight:500;margin-bottom:6px}
+.tag-item{display:flex;align-items:center;gap:6px;padding:3px 0}
+.tag-item span{flex:1;font-size:12px}
+.tag-del{font-size:11px;color:var(--text2);background:none;border:none;cursor:pointer;padding:2px 4px;font-family:var(--font)}
+.tag-del:hover{color:#c62828}
+.add-row{display:flex;gap:6px;margin-top:6px}
+.add-row input{flex:1;font-size:12px;padding:5px 8px}
+.add-row button{font-size:12px;padding:5px 12px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Kling AI 短影音製作工具</h1>
+    <p>從發想到 Kling Prompt，一步一步完成</p>
+  </div>
+
+  <div class="api-bar">
+    <label>Anthropic API Key</label>
+    <input type="password" id="api-key" placeholder="sk-ant-..." oninput="saveKey()"/>
+    <span class="api-status no" id="api-status">未設定</span>
+  </div>
+
+  <div class="note">填完每個步驟後點「下一步」展開下一段。Step 2 參考圖可跳過。</div>
+
+  <!-- STEP 1 -->
+  <div class="step-block">
+    <div class="step-header" onclick="toggleBlock(0)">
+      <div class="step-num active" id="num0">1</div>
+      <div class="step-label">專案設定</div>
+      <div class="step-arrow open" id="arr0">▾</div>
+    </div>
+    <div class="step-body open" id="body0">
+      <div class="field">
+        <label>影片目的</label>
+        <div class="chip-group">
+          <span class="chip" onclick="togChip(this,'purpose')">品牌形象</span>
+          <span class="chip" onclick="togChip(this,'purpose')">產品功能</span>
+          <span class="chip" onclick="togChip(this,'purpose')">吸睛流量</span>
+          <span class="chip" onclick="togChip(this,'purpose')">教學說明</span>
+          <span class="chip" onclick="togChip(this,'purpose')">活動宣傳</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>核心主題</label>
+        <input type="text" id="theme" placeholder="例：竹炭紗製程 / 黏扣帶科技 / 品牌故事"/>
+      </div>
+      <div class="row2">
+        <div class="field" style="margin-bottom:0">
+          <label>目標受眾</label>
+          <input type="text" id="audience" placeholder="例：設計師、品牌客戶"/>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>發布平台</label>
+          <div class="chip-group" style="margin-bottom:0">
+            <span class="chip" onclick="togChip(this,'platform')">IG Reels</span>
+            <span class="chip" onclick="togChip(this,'platform')">TikTok</span>
+            <span class="chip" onclick="togChip(this,'platform')">YouTube</span>
+            <span class="chip" onclick="togChip(this,'platform')">LinkedIn</span>
+          </div>
+        </div>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <div class="field" style="margin-bottom:0">
+          <label>影片比例</label>
+          <select id="ratio">
+            <option value="9:16">9:16 直式</option>
+            <option value="1:1">1:1 方形</option>
+            <option value="16:9">16:9 橫式</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>影片長度</label>
+          <select id="dur">
+            <option value="5-10秒">5–10 秒</option>
+            <option value="10-15秒" selected>10–15 秒</option>
+            <option value="15-30秒">15–30 秒</option>
+            <option value="30-60秒">30–60 秒</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn btn-primary btn-sm" onclick="doneStep(0)">確認，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 參考圖 -->
+  <div class="step-block">
+    <div class="step-header" onclick="toggleBlock(1)">
+      <div class="step-num" id="num1">2</div>
+      <div class="step-label">參考圖 Prompt<span class="optional-tag">選填</span></div>
+      <div class="step-arrow" id="arr1">▾</div>
+    </div>
+    <div class="step-body" id="body1">
+      <div class="note">用中文描述想要的參考圖，AI 會轉成適合 ChatGPT（DALL-E）的英文 Prompt。</div>
+      <div class="scene-block">
+        <div class="scene-title">整體風格參考 <span class="scene-badge">選填</span></div>
+        <textarea id="img-overall" rows="2" placeholder="例：台灣竹林晨霧，側光打在竹幹上，電影感色調，偏暖棕，超寫實"></textarea>
+      </div>
+      <div class="scene-block">
+        <div class="scene-title">Scene 1 參考圖 <span class="scene-badge">選填</span></div>
+        <textarea id="img-s1" rows="2" placeholder="例：炭化窯爐特寫，火光與黑炭對比，煙霧瀰漫，低角度仰拍"></textarea>
+      </div>
+      <div class="scene-block">
+        <div class="scene-title">Scene 2 參考圖 <span class="scene-badge">選填</span></div>
+        <textarea id="img-s2" rows="2" placeholder="例：現代紡紗廠，竹炭纖維細絲特寫，側光，淺景深"></textarea>
+      </div>
+      <div class="scene-block">
+        <div class="scene-title">Scene 3 參考圖 <span class="scene-badge">選填</span></div>
+        <textarea id="img-s3" rows="2" placeholder="例：模特兒側身穿著輕薄內著，自然光，溫暖柔和，不露臉"></textarea>
+      </div>
+      <div id="img-loading" class="loading-msg">生成參考圖 Prompt 中…</div>
+      <div id="img-err" class="err-msg"></div>
+      <div id="img-output"></div>
+      <div class="btns">
+        <button class="btn btn-primary btn-sm" onclick="genImgPrompts()">生成參考圖 Prompt</button>
+        <button class="btn btn-sm" onclick="doneStep(1)">跳過，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 分鏡 -->
+  <div class="step-block">
+    <div class="step-header" onclick="toggleBlock(2)">
+      <div class="step-num" id="num2">3</div>
+      <div class="step-label">3段式分鏡</div>
+      <div class="step-arrow" id="arr2">▾</div>
+    </div>
+    <div class="step-body" id="body2">
+      <div class="note">不知道怎麼填？在下方輸入概念，讓 AI 幫你生成腳本後直接填入欄位。</div>
+
+      <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px">
+        <div class="field" style="margin-bottom:8px">
+          <label>核心概念（讓 AI 幫你寫分鏡）</label>
+          <textarea id="ai-concept" rows="2" placeholder="例：竹炭棉從竹林到成衣的品牌形象，強調自然純淨與科技工藝"></textarea>
+        </div>
+        <div id="sb-loading" class="loading-msg">AI 生成分鏡中…</div>
+        <div id="sb-err" class="err-msg"></div>
+        <button class="btn btn-sm" onclick="genStoryboard()">AI 生成分鏡並填入 ↓</button>
+      </div>
+
+      <div class="scene-block">
+        <div class="scene-title">Scene 1 — Hook 開頭 <span class="scene-badge">吸引注意</span></div>
+        <textarea id="s1" rows="4" placeholder="畫面、動作、氛圍寫在這裡&#10;例：竹林晨霧，鏡頭緩緩推進竹節紋理，薄霧流動，側光，天然純粹感"></textarea>
+      </div>
+      <div class="scene-block">
+        <div class="scene-title">Scene 2 — Content 中段 <span class="scene-badge">展示內容</span></div>
+        <textarea id="s2" rows="4" placeholder="畫面、動作、重點寫在這裡&#10;例：竹炭棉布料特寫，側光強調纖維紋理，布料緩緩展開，質感細緻"></textarea>
+      </div>
+      <div class="scene-block">
+        <div class="scene-title">Scene 3 — Ending 收尾 <span class="scene-badge">記憶點</span></div>
+        <textarea id="s3" rows="4" placeholder="畫面、動作、收斂寫在這裡&#10;例：人物側身輪廓，穿著竹炭棉內著，暖光柔焦，不露臉，品牌標語淡入"></textarea>
+      </div>
+      <div class="btns">
+        <button class="btn btn-primary btn-sm" onclick="doneStep(2)">確認，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 鏡頭 -->
+  <div class="step-block">
+    <div class="step-header" onclick="toggleBlock(3)">
+      <div class="step-num" id="num3">4</div>
+      <div class="step-label">鏡頭設定</div>
+      <div class="step-arrow" id="arr3">▾</div>
+    </div>
+    <div class="step-body" id="body3">
+      <div id="cam-groups"></div>
+      <div class="slabel">額外風格關鍵字（英文）</div>
+      <input type="text" id="vibe" placeholder="ultra-realistic, photorealistic 8K, ethereal…"/>
+      <div class="btns">
+        <button class="btn btn-sm" onclick="openModal()">管理標籤</button>
+        <button class="btn btn-primary btn-sm" onclick="doneStep(3)">確認，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5 一致性 -->
+  <div class="step-block">
+    <div class="step-header" onclick="toggleBlock(4)">
+      <div class="step-num" id="num4">5</div>
+      <div class="step-label">一致性設定</div>
+      <div class="step-arrow" id="arr4">▾</div>
+    </div>
+    <div class="step-body" id="body4">
+      <div class="note">這些設定會自動附加到每個 Prompt 尾端，確保整部影片視覺統一。</div>
+      <div class="field"><label>色調 / 調色方向</label><input type="text" id="con-color" placeholder="例：warm amber tones, desaturated muted palette"/></div>
+      <div class="field"><label>主要材質 / 質感</label><input type="text" id="con-material" placeholder="例：bamboo texture, soft fabric, natural fiber"/></div>
+      <div class="field"><label>光線方向</label>
+        <div class="chip-group">
+          <span class="chip" onclick="togChip(this,'conlight')">side lighting</span>
+          <span class="chip" onclick="togChip(this,'conlight')">backlit</span>
+          <span class="chip on" onclick="togChip(this,'conlight')">consistent lighting direction</span>
+          <span class="chip" onclick="togChip(this,'conlight')">soft diffused</span>
+          <span class="chip" onclick="togChip(this,'conlight')">dramatic contrast</span>
+        </div>
+      </div>
+      <div class="field"><label>其他一致性關鍵字</label><input type="text" id="con-extra" placeholder="例：same color palette, stable structure, no random object changes"/></div>
+      <div class="btns">
+        <button class="btn btn-primary btn-sm" onclick="doneStep(4)">確認，下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 6 生成 -->
+  <div class="step-block">
+    <div class="step-header" onclick="toggleBlock(5)">
+      <div class="step-num" id="num5">6</div>
+      <div class="step-label">生成 Kling Prompt</div>
+      <div class="step-arrow" id="arr5">▾</div>
+    </div>
+    <div class="step-body" id="body5">
+      <div class="note">點下方按鈕，AI 為每個場景生成 Kling Prompt、Negative Prompt、轉場 Prompt，並附中文說明。</div>
+      <div id="final-loading" class="loading-msg">生成中，請稍候…</div>
+      <div id="final-err" class="err-msg"></div>
+      <button class="btn btn-primary" onclick="genFinal()" id="gen-btn">生成所有 Prompt</button>
+      <div id="final-output"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-wrap" id="modal-wrap">
+  <div class="modal">
+    <div class="modal-head"><h3>管理標籤</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const DEFAULTS={
+  shot:['極遠景','遠景 Wide','中景 Medium','近景 Close-up','極近景 ECU','全景 Full','主觀 POV','過肩 OTS'],
+  angle:['平視 Eye level','低角 Low angle','高角 High angle','鳥瞰 Bird\'s eye','蟲眼 Worm\'s eye','傾斜 Dutch'],
+  move:['靜止 Static','推軌 Dolly in','後推 Dolly out','橫移 Tracking','環繞 Orbit','上升 Crane up','下降 Crane down','手持 Handheld','無人機 Drone','希區考克 Dolly zoom'],
+  lens:['標準 50mm','廣角 24mm','超廣 14mm','長焦 85mm','超望遠 200mm','淺景深','深景深','魚眼 Fisheye','移軸 Tilt-shift','變形鏡頭 Anamorphic'],
+  light:['黃金時刻','藍調時刻','正午強光','夜景','逆光 Backlit','側光','霧光 Misty','霓虹 Neon','體積光 God rays','燭火','陰天柔光'],
+  color:['電影調色','冷藍 Cool teal','橙藍對比','去飽和','黑白高對比','底片顆粒','夢幻粉彩','賽博朋克'],
+  fx:['慢動作','時縮 Timelapse','鏡頭光暈','景深散景','粒子煙霧','雨天反光','玻璃折射','鏡面對稱']
+};
+const CAM=[
+  {key:'shot',label:'景別'},{key:'angle',label:'鏡頭角度'},{key:'move',label:'鏡頭運動'},
+  {key:'lens',label:'鏡頭特性'},{key:'light',label:'氛圍光影'},{key:'color',label:'色調風格'},{key:'fx',label:'特殊效果'}
+];
+const DEFAULT_ON={shot:'中景 Medium',angle:'平視 Eye level',move:'靜止 Static',lens:'標準 50mm',light:'黃金時刻',color:'電影調色'};
+
+let tags={},sel={purpose:[],platform:[],conlight:['consistent lighting direction']};
+Object.keys(DEFAULT_ON).forEach(k=>{sel[k]=[DEFAULT_ON[k]];});
+
+function loadData(){
+  try{
+    const t=localStorage.getItem('kling_tags');
+    if(t)tags=JSON.parse(t);
+    const k=localStorage.getItem('kling_apikey');
+    if(k){document.getElementById('api-key').value=k;updateKeyStatus(k);}
+  }catch(e){}
+  Object.keys(DEFAULTS).forEach(k=>{if(!tags[k])tags[k]=[...DEFAULTS[k]];});
+}
+
+function saveKey(){
+  const k=document.getElementById('api-key').value.trim();
+  localStorage.setItem('kling_apikey',k);
+  updateKeyStatus(k);
+}
+
+function updateKeyStatus(k){
+  const el=document.getElementById('api-status');
+  if(k&&k.startsWith('sk-ant-')){el.textContent='已設定';el.className='api-status ok';}
+  else{el.textContent='未設定';el.className='api-status no';}
+}
+
+function getKey(){return document.getElementById('api-key').value.trim();}
+
+async function callClaude(system,user,maxTokens=1500){
+  const key=getKey();
+  if(!key)throw new Error('請先填入 Anthropic API Key');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:maxTokens,
+      system,
+      messages:[{role:'user',content:user}]
+    })
+  });
+  const data=await res.json();
+  if(data.error)throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+function togChip(el,g){
+  el.classList.toggle('on');
+  const v=el.textContent.trim();
+  if(!sel[g])sel[g]=[];
+  if(el.classList.contains('on')){if(!sel[g].includes(v))sel[g].push(v);}
+  else{sel[g]=sel[g].filter(x=>x!==v);}
+}
+
+function toggleBlock(i){
+  const body=document.getElementById('body'+i);
+  const arr=document.getElementById('arr'+i);
+  body.classList.toggle('open');
+  arr.classList.toggle('open',body.classList.contains('open'));
+}
+
+function doneStep(i){
+  document.getElementById('num'+i).classList.remove('active');
+  document.getElementById('num'+i).classList.add('done');
+  document.getElementById('body'+i).classList.remove('open');
+  document.getElementById('arr'+i).classList.remove('open');
+  const next=i+1;
+  if(document.getElementById('num'+next)){
+    document.getElementById('num'+next).classList.add('active');
+    document.getElementById('body'+next).classList.add('open');
+    document.getElementById('arr'+next).classList.add('open');
+  }
+}
+
+async function genImgPrompts(){
+  const overall=document.getElementById('img-overall').value.trim();
+  const s1=document.getElementById('img-s1').value.trim();
+  const s2=document.getElementById('img-s2').value.trim();
+  const s3=document.getElementById('img-s3').value.trim();
+  if(!overall&&!s1&&!s2&&!s3){alert('請至少填入一個描述！');return;}
+  const loading=document.getElementById('img-loading');
+  const err=document.getElementById('img-err');
+  const out=document.getElementById('img-output');
+  loading.style.display='block';err.style.display='none';out.innerHTML='';
+  try{
+    const theme=document.getElementById('theme').value.trim()||'未指定';
+    let userMsg=`核心主題：${theme}\n\n請將以下中文描述轉成適合 ChatGPT（DALL-E）的英文圖片 Prompt，每張獨立輸出。每個 Prompt 包含：主體、場景環境、光線、色調、鏡頭視角、畫面風格、質量詞。\n`;
+    if(overall)userMsg+=`\n整體風格參考圖：${overall}`;
+    if(s1)userMsg+=`\nScene 1 參考圖：${s1}`;
+    if(s2)userMsg+=`\nScene 2 參考圖：${s2}`;
+    if(s3)userMsg+=`\nScene 3 參考圖：${s3}`;
+    const text=await callClaude('你是圖片 Prompt 專家，輸出清楚的英文 DALL-E Prompt，每張獨立標題。',userMsg,800);
+    out.innerHTML=`<div class="output-block"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3>參考圖 Prompt</h3><button class="copy-btn" onclick="copyText(this,'img-result')">複製</button></div><div class="output-text" id="img-result">${escHtml(text)}</div></div>`;
+  }catch(e){err.textContent=e.message;err.style.display='block';}
+  finally{loading.style.display='none';}
+}
+
+async function genStoryboard(){
+  const concept=document.getElementById('ai-concept').value.trim();
+  if(!concept){alert('請填入核心概念！');return;}
+  const loading=document.getElementById('sb-loading');
+  const err=document.getElementById('sb-err');
+  loading.style.display='block';err.style.display='none';
+  try{
+    const theme=document.getElementById('theme').value.trim();
+    const purpose=sel.purpose.join('、')||'未指定';
+    const dur=document.getElementById('dur').value;
+    const sys=`你是短影音分鏡顧問。輸出純 JSON，不含 markdown。格式：{"s1":"Scene1內容","s2":"Scene2內容","s3":"Scene3內容"}。每個場景用中文寫，包含畫面、主體動作、氛圍，約3-4句。`;
+    const usr=`影片目的：${purpose}\n核心主題：${theme||concept}\n影片長度：${dur}\n核心概念：${concept}\n\n請生成 Hook / Content / Ending 三段分鏡內容。`;
+    const text=await callClaude(sys,usr,600);
+    const data=JSON.parse(text.replace(/```json|```/g,'').trim());
+    if(data.s1)document.getElementById('s1').value=data.s1;
+    if(data.s2)document.getElementById('s2').value=data.s2;
+    if(data.s3)document.getElementById('s3').value=data.s3;
+  }catch(e){err.textContent='生成失敗：'+e.message;err.style.display='block';}
+  finally{loading.style.display='none';}
+}
+
+function renderCamGroups(){
+  const c=document.getElementById('cam-groups');
+  c.innerHTML='';
+  CAM.forEach(g=>{
+    const wrap=document.createElement('div');
+    const lbl=document.createElement('div');
+    lbl.className='slabel';lbl.textContent=g.label;
+    const cg=document.createElement('div');
+    cg.className='chip-group';cg.id='cg-'+g.key;
+    wrap.appendChild(lbl);wrap.appendChild(cg);c.appendChild(wrap);
+    renderChips(g.key,'cg-'+g.key);
+  });
+}
+
+function renderChips(key,cid){
+  const cg=document.getElementById(cid);
+  if(!cg)return;
+  cg.innerHTML='';
+  (tags[key]||[]).forEach(v=>{
+    const el=document.createElement('span');
+    el.className='chip'+(sel[key]&&sel[key].includes(v)?' on':'');
+    el.textContent=v;
+    el.onclick=()=>{
+      el.classList.toggle('on');
+      if(!sel[key])sel[key]=[];
+      if(el.classList.contains('on')){if(!sel[key].includes(v))sel[key].push(v);}
+      else{sel[key]=sel[key].filter(x=>x!==v);}
+    };
+    cg.appendChild(el);
+  });
+}
+
+function openModal(){renderModal();document.getElementById('modal-wrap').classList.add('open');}
+function closeModal(){document.getElementById('modal-wrap').classList.remove('open');renderCamGroups();}
+
+function renderModal(){
+  let h='';
+  CAM.forEach(g=>{
+    h+=`<div class="cat-block"><div class="cat-name">${g.label}</div>`;
+    (tags[g.key]||[]).forEach((v,i)=>{
+      h+=`<div class="tag-item"><span>${v}</span><button class="tag-del" onclick="delTag('${g.key}',${i})">✕</button></div>`;
+    });
+    h+=`<div class="add-row"><input type="text" id="new-${g.key}" placeholder="新增…" onkeydown="if(event.key==='Enter')addTag('${g.key}')"/><button class="btn btn-sm" onclick="addTag('${g.key}')">新增</button></div></div>`;
+  });
+  document.getElementById('modal-body').innerHTML=h;
+}
+
+function addTag(key){
+  const inp=document.getElementById('new-'+key);
+  const v=inp.value.trim();
+  if(!v)return;
+  if(!tags[key].includes(v))tags[key].push(v);
+  try{localStorage.setItem('kling_tags',JSON.stringify(tags));}catch(e){}
+  inp.value='';renderModal();
+}
+function delTag(key,i){
+  tags[key].splice(i,1);
+  try{localStorage.setItem('kling_tags',JSON.stringify(tags));}catch(e){}
+  renderModal();
+}
+
+async function genFinal(){
+  const loading=document.getElementById('final-loading');
+  const err=document.getElementById('final-err');
+  const out=document.getElementById('final-output');
+  const btn=document.getElementById('gen-btn');
+  loading.style.display='block';err.style.display='none';out.innerHTML='';btn.disabled=true;
+  try{
+    const purpose=sel.purpose.join('、')||'未指定';
+    const theme=document.getElementById('theme').value.trim()||'未指定';
+    const audience=document.getElementById('audience').value.trim()||'未指定';
+    const platform=sel.platform.join('、')||'未指定';
+    const ratio=document.getElementById('ratio').value;
+    const dur=document.getElementById('dur').value;
+    const s1=document.getElementById('s1').value.trim()||'未填';
+    const s2=document.getElementById('s2').value.trim()||'未填';
+    const s3=document.getElementById('s3').value.trim()||'未填';
+    const cam=CAM.map(g=>sel[g.key]&&sel[g.key].length?`${g.label}：${sel[g.key].join('、')}`:'').filter(Boolean).join('\n');
+    const vibe=document.getElementById('vibe').value.trim();
+    const conColor=document.getElementById('con-color').value.trim();
+    const conMat=document.getElementById('con-material').value.trim();
+    const conLight=sel.conlight.join(', ');
+    const conExtra=document.getElementById('con-extra').value.trim();
+    const consist=[conColor?`色調：${conColor}`:'',conMat?`材質：${conMat}`:'',conLight?`光線：${conLight}`:'',conExtra?`其他：${conExtra}`:''].filter(Boolean).join('\n');
+
+    const sys=`你是 Kling AI 影片 Prompt 專家。輸出純 JSON，不含 markdown。格式：
+{"scenes":[
+  {"id":1,"name":"Hook 開頭","zh":"中文說明2句","prompt":"英文Kling Prompt 80-120字","negative":"英文Negative Prompt","ref":"參考圖建議一句中文"},
+  {"id":2,"name":"Content 中段","zh":"...","prompt":"...","negative":"...","ref":"..."},
+  {"id":3,"name":"Ending 收尾","zh":"...","prompt":"...","negative":"...","ref":"..."}
+],
+"transition_1_2":"Scene1到Scene2的轉場英文Prompt",
+"transition_2_3":"Scene2到Scene3的轉場英文Prompt"}`;
+
+    const usr=`▌ 專案設定
+影片目的：${purpose} | 核心主題：${theme} | 目標受眾：${audience}
+發布平台：${platform} | 比例：${ratio} | 長度：${dur}
+
+▌ 分鏡腳本
+Scene 1 Hook：${s1}
+Scene 2 Content：${s2}
+Scene 3 Ending：${s3}
+
+▌ 鏡頭設定
+${cam}
+${vibe?`額外關鍵字：${vibe}`:''}
+
+▌ 一致性設定
+${consist}
+
+請生成每場景的 Kling Prompt（融入鏡頭設定，尾端加一致性設定和質量詞），並生成場景間轉場 Prompt（連續運動、無跳切）。`;
+
+    const text=await callClaude(sys,usr,2000);
+    const data=JSON.parse(text.replace(/```json|```/g,'').trim());
+    renderFinalOutput(data);
+  }catch(e){err.textContent='生成失敗：'+e.message;err.style.display='block';}
+  finally{loading.style.display='none';btn.disabled=false;}
+}
+
+function renderFinalOutput(data){
+  const out=document.getElementById('final-output');
+  let allText='';
+  let html='<div class="output-block"><h3>Kling Prompt 輸出</h3>';
+  data.scenes.forEach((sc,i)=>{
+    allText+=`=== Scene ${sc.id} ${sc.name} ===\n${sc.prompt}\nNegative: ${sc.negative}\n\n`;
+    html+=`<div class="output-scene">
+      <div class="output-scene-title"><span>Scene ${sc.id} — ${sc.name}</span><button class="copy-btn" onclick="copyText(this,'ps${i}')">複製</button></div>
+      <div class="output-label">中文說明</div><div class="output-text">${escHtml(sc.zh)}</div>
+      <div class="output-label">Kling Prompt</div><div class="output-text" id="ps${i}">${escHtml(sc.prompt)}</div>
+      <div class="output-label">Negative Prompt</div><div class="output-text">${escHtml(sc.negative)}</div>
+      <div class="output-label">參考圖建議</div><div class="output-text">${escHtml(sc.ref)}</div>
+    </div>`;
+    if(i===0&&data.transition_1_2){
+      allText+=`=== 轉場 1→2 ===\n${data.transition_1_2}\n\n`;
+      html+=`<div class="output-scene"><div class="output-scene-title"><span>轉場 1 → 2</span><button class="copy-btn" onclick="copyText(this,'tr1')">複製</button></div><div class="output-text" id="tr1">${escHtml(data.transition_1_2)}</div></div>`;
+    }
+    if(i===1&&data.transition_2_3){
+      allText+=`=== 轉場 2→3 ===\n${data.transition_2_3}\n\n`;
+      html+=`<div class="output-scene"><div class="output-scene-title"><span>轉場 2 → 3</span><button class="copy-btn" onclick="copyText(this,'tr2')">複製</button></div><div class="output-text" id="tr2">${escHtml(data.transition_2_3)}</div></div>`;
+    }
+  });
+  html+=`<button class="btn btn-sm copy-all-btn" onclick="navigator.clipboard.writeText(${JSON.stringify(allText)})">複製全部 Prompt</button></div>`;
+  out.innerHTML=html;
+}
+
+function copyText(btn,id){
+  const el=document.getElementById(id);
+  if(el)navigator.clipboard.writeText(el.textContent);
+  btn.textContent='已複製';setTimeout(()=>btn.textContent='複製',1500);
+}
+
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+loadData();
+renderCamGroups();
+</script>
+</body>
+</html>
